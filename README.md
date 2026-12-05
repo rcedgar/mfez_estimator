@@ -16,19 +16,25 @@ It gives the same output to all 6 printed digits on every test row.
 ## Usage
 
 ```
-mfez_estimator --input IN.tsv --output OUT.tsv
+mfez_estimator --input IN.tsv --output OUT.tsv [--threads N]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--input FILE` | Headerless TSV, 7 columns: `label length MFE NA NC NG NT`. NA..NT are base counts. MFE is from `RNAfold --circ`. `-` = stdin. |
 | `--output FILE` | TSV with header `label MFE length Z`. `-` = stdout. |
+| `--threads N` | Worker threads, default min(cores, 10). Output does not depend on N. |
+| `--version` | Show version, e.g. `mfez_estimator v1.0.a1fc2ab`. The suffix is the short git hash of the source commit. |
 | `-h`, `--help` | Show usage. |
 
 The label, MFE and length are copied unchanged from the input. Z is blank when
-the length is ≤ 0, the MFE is not finite, or the predicted sd is ≤ 0. The row
-and scored counts go to stderr. Speed is about 50 µs per row on one thread
-(681k rows in 34 s).
+the length is ≤ 0, the MFE is not finite, or the predicted sd is ≤ 0. The row,
+scored and thread counts go to stderr.
+
+Speed on the 681k-row control set: 35 s with 1 thread, 4.0 s with 10, and
+1.3 s with 64. Rows are read and written by the main thread in batches, in
+input order. Only the Z computation runs in parallel, and each thread has its
+own model workspace.
 
 Example input row:
 
@@ -90,7 +96,8 @@ bash validate.bash                         # needs numpy + matplotlib (conda env
 `regression_test.bash` builds the binary, makes the inputs in `test_output/`
 (`make_test_inputs.bash`), and compares the C++ Z values with the Python
 reference output in `test_data/*_expected_z.tsv` (`py/compare_z_tables.py`).
-It also checks the command-line handling. There are three test sets:
+It also checks that `--threads 1` and `--threads 7` give output identical to
+the default, and checks the command-line handling. There are three test sets:
 
 | Set | Rows | Source |
 |---|---|---|
